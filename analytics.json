@@ -1,0 +1,20 @@
+{
+  "sessions": {
+    "test_session_123": {
+      "sessionId": "test_session_123",
+      "browser": "Chrome",
+      "os": "Linux",
+      "startTime": "2026-07-13T03:10:26.298Z",
+      "lastHeartbeat": "2026-07-13T03:10:26.298Z",
+      "duration": 0
+    },
+    "sess_1783913104027_1qjfptxxa": {
+      "sessionId": "sess_1783913104027_1qjfptxxa",
+      "browser": "Firefox",
+      "os": "Linux",
+      "startTime": "2026-07-13T03:25:04.036Z",
+      "lastHeartbeat": "2026-07-13T03:25:14.030Z",
+      "duration": 10
+    }
+  }
+}

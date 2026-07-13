@@ -1,0 +1,257 @@
+================================================================================
+                    ONLINE LIFE SIMPLIFIED - FEATURES & TASKS
+              Account Tree Manager - Complete Feature Specification
+================================================================================
+
+PURPOSE:
+--------
+A personal tool to organize and visualize all your online accounts in a tree
+structure. Each email acts as a root node with linked accounts as branches.
+Helps you keep track of what accounts exist, what they're used for, and
+their credentials — all in one place.
+
+================================================================================
+FEATURES LIST (Mark DONE when completed)
+================================================================================
+
+1. [x] PROJECT SETUP
+   - Create project structure (HTML, CSS, JS)
+   - Single-page application, no frameworks, pure vanilla
+   - Clean file organization
+
+2. [x] APP LOCK / MASTER PASSWORD
+   - On first use, user sets a master password
+   - On return visits, user must enter master password to unlock
+   - Master password stored as a hash (SHA-256) in localStorage
+   - All data encrypted with the master password
+   - "Forgot password" warning: data cannot be recovered without it
+   - Lock button to manually lock the app
+   - Auto-lock after 10 minutes of inactivity
+   - Show/hide password toggle on master password input
+
+3. [x] THEME SYSTEM
+   - Light theme (default): white/off-white backgrounds, dark text
+   - Dark theme: dark gray/black backgrounds, light text
+   - Toggle switch in the header
+   - Theme preference saved in localStorage
+   - No flashy colors — clean grayscale + one accent color (blue)
+   - Smooth transition between themes
+
+4. [x] EMAIL (ROOT NODE) MANAGEMENT
+   - Add a new email address
+   - Edit an existing email address
+   - Delete an email (with confirmation — warns about linked accounts)
+   - Each email has:
+     a. Email address (required, validated format)
+     b. Password for that email account
+     c. Description / purpose (e.g., "Main personal email", "Work email")
+     d. Category: Personal / Professional / Timepass / Banking / Social / Custom
+     e. Date added (auto-generated)
+     f. Notes field (optional, freeform text)
+   - Search/filter emails by name, category, or description
+   - Sort emails alphabetically or by date added
+   - Collapse/expand email nodes in the tree
+
+5. [x] LINKED ACCOUNTS (CHILD NODES) MANAGEMENT
+   - Add a linked account under any email
+   - Edit a linked account
+   - Delete a linked account (with confirmation)
+   - Each linked account has:
+     a. Account/Service name (e.g., "Netflix", "GitHub", "Amazon")
+     b. Username (if different from email)
+     c. Password
+     d. URL / Website link (optional)
+     e. Category: Personal / Professional / Timepass / Banking / Social / Shopping / Entertainment / Education / Custom
+     f. Description / what it's used for
+     g. Date added (auto-generated)
+     h. Notes field (optional)
+   - Search linked accounts across all emails
+   - Show/hide passwords (masked by default with dots)
+   - Copy password to clipboard with one click
+   - Copy username/email to clipboard with one click
+
+6. [x] TREE VIEW (MAIN DISPLAY)
+   - Visual tree structure: Email → Linked Accounts
+   - Expand/collapse individual email branches
+   - Expand all / Collapse all button
+   - Color-coded category badges next to each item
+   - Account count shown next to each email
+   - Clean indentation and connector lines
+   - Empty state message when no data exists
+
+7. [x] DASHBOARD / SUMMARY VIEW
+   - Total number of emails
+   - Total number of linked accounts
+   - Breakdown by category (how many personal, professional, etc.)
+   - Quick stats at the top of the page
+
+8. [x] SEARCH & FILTER
+   - Global search bar at the top
+   - Search across emails, account names, descriptions, notes
+   - Filter by category dropdown
+   - Real-time filtering as user types
+   - Highlight matching text in results
+   - Clear search button
+
+9. [x] EXPORT TO PDF
+   - Export entire tree to a formatted PDF
+   - PDF includes:
+     a. Title with export date
+     b. Tree structure with indentation
+     c. All details: email, passwords (optional — user can choose to include/hide)
+     d. Categories and descriptions
+     e. Page numbers
+   - Clean, readable formatting
+   - Option to include or exclude passwords in PDF
+   - Download triggers automatically
+
+10. [x] EXPORT TO JSON (Portable Format)
+    - Export all data as a structured JSON file
+    - JSON preserves the complete tree structure
+    - Includes all fields: emails, linked accounts, categories, notes, dates
+    - File named with date: "account_tree_YYYY-MM-DD.json"
+    - This is the re-importable format
+
+11. [x] IMPORT FROM JSON
+    - Upload a previously exported JSON file
+    - Validate the file structure before importing
+    - Options on import:
+      a. Replace all existing data
+      b. Merge with existing data (skip duplicates)
+    - Show preview of what will be imported
+    - Error handling for invalid/corrupted files
+    - Success confirmation after import
+
+12. [x] DATA SECURITY
+    - All data stored in localStorage (no server)
+    - Passwords masked by default (shown as ●●●●●●)
+    - Toggle to reveal individual passwords
+    - Copy to clipboard instead of showing
+    - Clipboard auto-clears after 30 seconds
+    - No data sent over the network
+    - Warning banner: "This is a local tool. Back up your data regularly."
+
+13. [x] USER EXPERIENCE & INTERACTIONS
+    - Confirmation dialogs before destructive actions (delete)
+    - Toast notifications for actions (saved, copied, deleted, etc.)
+    - Keyboard shortcuts:
+      a. Ctrl+N → Add new email
+      b. Ctrl+F → Focus search bar
+      c. Ctrl+E → Export menu
+      d. Escape → Close modals
+    - Smooth animations for expand/collapse
+    - Responsive design (works on mobile and desktop)
+    - Empty state illustrations/messages
+
+14. [x] MODAL / FORM SYSTEM
+    - Modal popup for adding/editing emails
+    - Modal popup for adding/editing linked accounts
+    - Form validation (required fields, email format)
+    - Category dropdown with option to type custom category
+    - Clean form layout with labels
+    - Cancel and Save buttons
+    - Auto-focus on first field when modal opens
+
+15. [x] DATA PERSISTENCE
+    - All data saved to localStorage automatically
+    - Data persists across browser sessions
+    - No manual save button needed (auto-save on every change)
+    - Handle localStorage limits gracefully (warn if near 5MB limit)
+
+16. [x] CLEAR ALL DATA
+    - Option to wipe all data and start fresh
+    - Requires typing "DELETE" to confirm
+    - Also clears master password (back to first-use state)
+
+17. [x] HEADER & NAVIGATION
+    - App title: "Online Life Simplified"
+    - Theme toggle (sun/moon icon)
+    - Lock button
+    - Export dropdown (PDF / JSON)
+    - Import button
+    - Clean, minimal header
+
+18. [x] FOOTER
+    - Simple footer with app name
+    - "All data stored locally" reminder
+    - Version number
+
+================================================================================
+RULES & EDGE CASES TO HANDLE
+================================================================================
+
+R1.  Email format validation (must contain @ and domain)
+R2.  Duplicate email prevention (warn if same email added twice)
+R3.  Cannot delete an email without confirming linked accounts will be lost
+R4.  Passwords must be at least 1 character (no empty passwords allowed)
+R5.  Account name is required (cannot be empty)
+R6.  Category defaults to "Personal" if none selected
+R7.  JSON import must validate schema before applying
+R8.  PDF export should handle special characters properly
+R9.  If localStorage is cleared by browser, data is lost — warn user
+R10. Auto-lock timer resets on any user interaction
+R11. Master password cannot be empty
+R12. On wrong master password, show error, do not reveal data
+R13. Limit toast notifications to avoid stacking (max 3 visible)
+R14. Search should be case-insensitive
+R15. Tree should maintain expand/collapse state during search
+R16. Export filenames include date for easy identification
+R17. Mobile layout: tree nodes should be tappable, adequate spacing
+R18. Clipboard copy should work on both HTTP and HTTPS
+R19. Handle browser back button gracefully (no accidental data loss)
+R20. Password show/hide should be per-field, not global
+
+================================================================================
+CATEGORY OPTIONS (Default List)
+================================================================================
+
+- Personal
+- Professional
+- Banking / Finance
+- Social Media
+- Shopping
+- Entertainment
+- Education
+- Timepass
+- Development / Tech
+- Government / Official
+- Health / Medical
+- Travel
+- Custom (user can type their own)
+
+================================================================================
+TECHNICAL STACK
+================================================================================
+
+- HTML5 (semantic markup)
+- CSS3 (vanilla, CSS custom properties for theming)
+- JavaScript (vanilla ES6+, no frameworks)
+- localStorage for data persistence
+- jsPDF library for PDF generation (CDN)
+- SHA-256 for master password hashing (Web Crypto API)
+- AES encryption for stored data (Web Crypto API)
+
+================================================================================
+FILE STRUCTURE
+================================================================================
+
+Online_Life_Simplified/
+├── index.html          - Main HTML file
+├── css/
+│   └── style.css       - All styles with theme variables
+├── js/
+│   ├── app.js          - Main application logic & initialization
+│   ├── auth.js         - Master password & lock functionality
+│   ├── data.js         - Data management (CRUD, localStorage)
+│   ├── tree.js         - Tree view rendering
+│   ├── modal.js        - Modal/form handling
+│   ├── export.js       - PDF & JSON export
+│   ├── import.js       - JSON import
+│   ├── search.js       - Search & filter
+│   ├── theme.js        - Theme toggle
+│   ├── toast.js        - Toast notifications
+│   └── utils.js        - Utility functions (validation, formatting)
+├── features.txt        - This file
+└── README.md           - Project documentation
+
+================================================================================

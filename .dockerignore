@@ -1,0 +1,6 @@
+.git
+.dockerignore
+Dockerfile
+features.txt
+README.md
+analytics.json

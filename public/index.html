@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Online Life Simplified — Organize and manage all your online accounts in a visual tree structure. Keep track of emails, passwords, and linked services.">
+    <title>Online Life Simplified — Account Tree Manager</title>
+    
+    <!-- Styles -->
+    <link rel="stylesheet" href="css/style.css">
+
+    <!-- jsPDF for PDF export (loaded locally) -->
+    <script src="js/jspdf.umd.min.js"></script>
+    <script>
+        window.onerror = function(msg, url, line) {
+            alert("Debug Error: " + msg + "\nFile: " + url + "\nLine: " + line);
+            return false;
+        };
+    </script>
+</head>
+<body>
+
+    <!-- ================================================================== -->
+    <!-- LOCK SCREEN -->
+    <!-- ================================================================== -->
+    <div id="lockScreen" class="lock-screen">
+        <button id="lockThemeToggle" class="btn btn-icon theme-toggle-btn lock-theme-toggle" title="Toggle theme">
+            🌙
+        </button>
+        <div class="lock-card">
+            <div class="lock-icon">🔐</div>
+            <h1 class="lock-title">Online Life Simplified</h1>
+            <p class="lock-subtitle text-muted">Your personal account organizer</p>
+
+            <!-- Login Form (configured on server) -->
+            <div id="loginForm">
+                <p class="text-sm text-muted mb-2">Enter the master password to unlock.</p>
+                <div class="form-group">
+                    <label class="form-label" for="loginPassword">Master Password</label>
+                    <div class="password-field">
+                        <input type="password" id="loginPassword" class="form-input" 
+                               placeholder="Enter password" autocomplete="current-password">
+                        <button type="button" class="password-toggle btn-icon" onclick="this.previousElementSibling.type = this.previousElementSibling.type === 'password' ? 'text' : 'password'; this.textContent = this.previousElementSibling.type === 'password' ? '👁️' : '🙈'">👁️</button>
+                    </div>
+                </div>
+                <div id="loginError" class="form-error hidden"></div>
+                <button id="loginBtn" class="btn btn-primary btn-block" onclick="handleLogin()" disabled>
+                    Loading configuration...
+                </button>
+                <p class="text-sm text-muted mt-2">
+                    ⚠️ <strong>Important:</strong> Data is deleted instantly once you refresh or close this page. Nothing is saved.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- MAIN APPLICATION -->
+    <!-- ================================================================== -->
+    <div id="mainApp" class="hidden">
+        
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-left">
+                <h1 class="header-title">📧 Online Life Simplified</h1>
+            </div>
+            <div class="header-right">
+                <button id="addEmailBtn" class="btn btn-primary btn-sm" title="Add Email (Ctrl+N)">
+                    + Add Email
+                </button>
+                <div class="export-dropdown" style="position: relative;">
+                    <button id="exportMenuBtn" class="btn btn-secondary btn-sm" onclick="App.toggleExportMenu()" title="Export (Ctrl+E)">
+                        📤 Export
+                    </button>
+                    <div id="exportMenu" class="export-menu hidden">
+                        <button id="exportPdfBtn" class="export-menu-item">
+                            📄 Export as PDF
+                        </button>
+                        <button id="exportJsonBtn" class="export-menu-item">
+                            📋 Export as JSON
+                        </button>
+                    </div>
+                </div>
+                <button id="importBtn" class="btn btn-secondary btn-sm" title="Import JSON">
+                    📥 Import
+                </button>
+                <button id="themeToggle" class="btn btn-icon theme-toggle-btn" title="Toggle theme">
+                    🌙
+                </button>
+                <button id="lockBtn" class="btn btn-icon" title="Lock app">
+                    🔒
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <!-- Notice Disclaimer -->
+            <div class="disclaimer-banner">
+                ⚠️ <strong>Disclaimer:</strong> Data is deleted instantly once you refresh or get out nothing is saved. I recommend you to just export and do things.
+            </div>
+
+            <!-- Dashboard Stats -->
+            <div class="stats-bar">
+                <div class="stat-card">
+                    <div class="stat-number" id="statTotalEmails">0</div>
+                    <div class="stat-label">📧 Emails</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="statTotalAccounts">0</div>
+                    <div class="stat-label">🔗 Linked Accounts</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="statTotalCategories">0</div>
+                    <div class="stat-label">🏷️ Categories</div>
+                </div>
+            </div>
+
+            <!-- Search & Filter Bar -->
+            <div class="search-filter-bar">
+                <div class="search-container">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="searchInput" class="search-input" 
+                           placeholder="Search emails, accounts, descriptions..." autocomplete="off">
+                    <button id="searchClear" class="search-clear hidden" title="Clear search">✕</button>
+                </div>
+                <div class="filter-bar">
+                    <select id="categoryFilter" class="form-select" style="max-width: 200px;">
+                        <option value="All">All Categories</option>
+                    </select>
+                    <select id="sortOrder" class="form-select" style="max-width: 180px;">
+                        <option value="dateDesc">📅 Newest First</option>
+                        <option value="dateAsc">📅 Oldest First</option>
+                        <option value="nameAsc">🔤 Alphabetical (A-Z)</option>
+                        <option value="nameDesc">🔤 Alphabetical (Z-A)</option>
+                    </select>
+                    <button id="expandAllBtn" class="btn btn-secondary btn-sm">Expand All</button>
+                    <button id="collapseAllBtn" class="btn btn-secondary btn-sm">Collapse All</button>
+                    <span id="searchResultCount" class="text-sm text-muted" style="display: none; margin-left: 0.5rem; align-self: center;"></span>
+                </div>
+            </div>
+
+            <!-- Tree View Container -->
+            <div id="treeContainer" class="tree-container">
+                <!-- Tree nodes will be rendered here by tree.js -->
+                <div class="empty-state">
+                    <div class="empty-icon">📧</div>
+                    <h3 class="empty-title">No emails added yet</h3>
+                    <p class="empty-subtitle">Click "Add Email" to start organizing your accounts</p>
+                    <button class="btn btn-primary" onclick="Modal.showAddEmail()">+ Add Your First Email</button>
+                </div>
+            </div>
+
+            <!-- Danger Zone -->
+            <div class="danger-zone mt-2">
+                <details>
+                    <summary class="text-muted text-sm" style="cursor: pointer;">⚠️ Danger Zone</summary>
+                    <div style="padding: 1rem 0;">
+                        <p class="text-sm text-muted mb-1">
+                            Permanently delete all data including emails, accounts, passwords, and master password.
+                        </p>
+                        <button id="clearAllBtn" class="btn btn-danger btn-sm">
+                            🗑️ Delete All Data
+                        </button>
+                    </div>
+                </details>
+            </div>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>made by bluedragon320 all rights not reserved | <a href="admin.html" style="color: var(--text-secondary); text-decoration: underline;">Admin Dashboard</a> | <a href="#" onclick="withdrawConsent(); return false;" style="color: var(--text-secondary); text-decoration: underline;">Withdraw Analytics Consent</a></p>
+        </footer>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- MODAL OVERLAY -->
+    <!-- ================================================================== -->
+    <div id="modalOverlay" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="modalTitle" class="modal-title">Modal Title</h2>
+                <button class="modal-close btn btn-icon" onclick="Modal.hide()">✕</button>
+            </div>
+            <div id="modalBody" class="modal-body">
+                <!-- Dynamic form content -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="Modal.hide()">Cancel</button>
+                <button id="modalSaveBtn" class="btn btn-primary">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- CONFIRMATION DIALOG -->
+    <!-- ================================================================== -->
+    <div id="confirmOverlay" class="modal-overlay">
+        <div class="modal confirm-dialog">
+            <div class="modal-header">
+                <h2 class="modal-title">Confirm Action</h2>
+                <button class="btn btn-icon" onclick="document.getElementById('confirmOverlay').classList.remove('active')">✕</button>
+            </div>
+            <div class="modal-body">
+                <div id="confirmMessage" class="confirm-message"></div>
+                <input type="text" id="confirmInput" class="form-input hidden" autocomplete="off">
+            </div>
+            <div class="modal-footer">
+                <button id="confirmCancelBtn" class="btn btn-secondary">Cancel</button>
+                <button id="confirmActionBtn" class="btn btn-danger">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- GDPR CONSENT OVERLAY -->
+    <!-- ================================================================== -->
+    <div id="consentOverlay" class="modal-overlay">
+        <div class="modal" style="max-width: 400px;">
+            <div class="modal-header">
+                <h2 class="modal-title">Cookie & Analytics Consent</h2>
+            </div>
+            <div class="modal-body">
+                <p class="text-sm">
+                    In compliance with the EU General Data Protection Regulation (GDPR), we request your consent to collect anonymous usage metrics:
+                </p>
+                <ul class="text-sm" style="margin: 0.5rem 0; padding-left: 1.25rem;">
+                    <li>Type of Browser (e.g. Chrome, Safari, Firefox)</li>
+                    <li>Operating System (e.g. Windows, Linux, Android)</li>
+                    <li>Total number of logins</li>
+                    <li>Session duration</li>
+                </ul>
+                <p class="text-sm text-muted">
+                    This data is used solely for security auditing. No personal credentials or passwords are ever transmitted or saved to the server.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="declineConsent()">No, Decline</button>
+                <button class="btn btn-primary" onclick="acceptConsent()">Yes, Accept</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- SCRIPTS (order matters — dependencies first) -->
+    <!-- ================================================================== -->
+    <script src="js/utils.js"></script>
+    <script src="js/toast.js"></script>
+    <script src="js/theme.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/tree.js"></script>
+    <script src="js/modal.js"></script>
+    <script src="js/search.js"></script>
+    <script src="js/export.js"></script>
+    <script src="js/import.js"></script>
+    <script src="js/app.js"></script>
+
+    <!-- ================================================================== -->
+    <!-- INLINE HANDLERS for Lock Screen -->
+    <!-- ================================================================== -->
+    <script>
+        // Check consent and login
+        async function handleLogin() {
+            const password = document.getElementById('loginPassword').value;
+            const errorEl = document.getElementById('loginError');
+
+            if (!password) {
+                if (errorEl) {
+                    errorEl.textContent = 'Please enter your password';
+                    errorEl.classList.remove('hidden');
+                }
+                return;
+            }
+
+            // Safety check: ensure they actually consented
+            const consent = sessionStorage.getItem('analytics_consent');
+            if (consent !== 'true') {
+                document.getElementById('consentOverlay').classList.add('active');
+                return;
+            }
+
+            const success = await Auth.login(password);
+            if (success) {
+                // Initialize analytics reporting
+                if (typeof App !== 'undefined' && App.startTrackingSession) {
+                    App.startTrackingSession();
+                }
+                Toast.success('Welcome back!');
+                if (errorEl) errorEl.classList.add('hidden');
+            } else {
+                if (errorEl) {
+                    errorEl.textContent = 'Incorrect password. Please try again.';
+                    errorEl.classList.remove('hidden');
+                }
+            }
+        }
+
+        // Accept GDPR analytics consent - reveals login form
+        function acceptConsent() {
+            document.getElementById('consentOverlay').classList.remove('active');
+            sessionStorage.setItem('analytics_consent', 'true');
+            // Focus the password field so they can type immediately
+            const loginPassword = document.getElementById('loginPassword');
+            if (loginPassword) {
+                setTimeout(() => loginPassword.focus(), 50);
+            }
+        }
+
+        // Decline GDPR consent - blocks screen entirely
+        function declineConsent() {
+            sessionStorage.removeItem('analytics_consent');
+            Toast.error('Consent declined. Access to the app is blocked.');
+            // Do not remove 'active' class to keep them blocked!
+        }
+
+        // Withdraw consent dynamically (GDPR Article 7)
+        function withdrawConsent() {
+            sessionStorage.removeItem('analytics_consent');
+            Toast.info('Consent withdrawn successfully.');
+            if (typeof Auth !== 'undefined' && Auth.lock) {
+                Auth.lock();
+            }
+        }
+
+        // Allow Enter key to submit login form
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const loginForm = document.getElementById('loginForm');
+                if (loginForm && !loginForm.classList.contains('hidden')) {
+                    if (e.target.id === 'loginPassword') {
+                        handleLogin();
+                    }
+                }
+            }
+        });
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics Dashboard — Online Life Simplified</title>
+    <!-- We link to the main style.css to reuse variables and core resets -->
+    <link rel="stylesheet" href="css/style.css">
+    <script>
+        window.onerror = function(msg, url, line) {
+            alert("Debug Error: " + msg + "\nFile: " + url + "\nLine: " + line);
+            return false;
+        };
+    </script>
+    <style>
+        .admin-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 80px 20px 40px;
+        }
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1rem;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            text-align: center;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-sm);
+        }
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .data-section {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .data-section-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.5rem;
+            color: var(--text-primary);
+        }
+        .list-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        .list-table th, .list-table td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .list-table th {
+            font-weight: 600;
+            color: var(--text-secondary);
+            background-color: var(--bg-tertiary);
+        }
+        .list-table td {
+            color: var(--text-primary);
+        }
+        .list-table tr:last-child td {
+            border-bottom: none;
+        }
+        .actions-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 2rem;
+        }
+        /* Top Floating Theme Toggle */
+        .lock-theme-toggle {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            z-index: 10000;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Theme Toggle -->
+    <button id="themeToggle" class="btn btn-icon lock-theme-toggle" title="Toggle theme">🌙</button>
+
+    <!-- Admin Authentication Lock Page -->
+    <div id="lockScreen" class="lock-screen">
+        <div class="lock-card">
+            <div class="lock-icon">📊</div>
+            <h1 class="lock-title">Admin Dashboard</h1>
+            <p class="lock-subtitle text-muted">Enter the master password to view analytics</p>
+
+            <div id="loginForm">
+                <div class="form-group">
+                    <label class="form-label" for="adminPassword">Master Password</label>
+                    <div class="password-field">
+                        <input type="password" id="adminPassword" class="form-input" 
+                               placeholder="Enter password" autocomplete="current-password">
+                        <button type="button" class="password-toggle btn-icon" onclick="this.previousElementSibling.type = this.previousElementSibling.type === 'password' ? 'text' : 'password'; this.textContent = this.previousElementSibling.type === 'password' ? '👁️' : '🙈'">👁️</button>
+                    </div>
+                </div>
+                <div id="loginError" class="form-error hidden"></div>
+                <button id="unlockBtn" class="btn btn-primary btn-block" onclick="unlockDashboard()">
+                    Unlock Dashboard
+                </button>
+                <div style="margin-top: 1.5rem; text-align: center;">
+                    <a href="/" class="text-sm" style="text-decoration: none; color: var(--accent);">← Back to App</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Dashboard Main Panel -->
+    <div id="mainDashboard" class="admin-container hidden">
+        <div class="admin-header">
+            <div>
+                <h1 class="modal-title" style="font-size: 1.5rem;">📊 Usage Analytics</h1>
+                <p class="text-sm text-muted">Audited statistics from config.json logins</p>
+            </div>
+            <div style="display: flex; gap: 0.5rem;">
+                <button class="btn btn-secondary btn-sm" onclick="fetchAnalytics()">🔄 Refresh</button>
+                <button class="btn btn-secondary btn-sm" onclick="lockDashboard()">🔒 Lock</button>
+            </div>
+        </div>
+
+        <!-- Metric Cards -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number" id="metricTotalLogins">0</div>
+                <div class="stat-label">Total Logins</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="metricAvgDuration">0s</div>
+                <div class="stat-label">Avg. Session Time</div>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem;" id="breakdownGrid">
+            <!-- Browser Breakdown -->
+            <div class="data-section">
+                <h2 class="data-section-title">Browsers</h2>
+                <table class="list-table" id="browserTable">
+                    <thead>
+                        <tr>
+                            <th>Browser</th>
+                            <th>Sessions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td colspan="2" class="text-muted text-center">No data available</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- OS Breakdown -->
+            <div class="data-section">
+                <h2 class="data-section-title">Operating Systems</h2>
+                <table class="list-table" id="osTable">
+                    <thead>
+                        <tr>
+                            <th>OS</th>
+                            <th>Sessions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td colspan="2" class="text-muted text-center">No data available</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Footer Actions -->
+        <div class="actions-row">
+            <a href="/" class="btn btn-secondary">← Back to App</a>
+            <button class="btn btn-danger" onclick="clearAnalytics()">🗑️ Clear Analytics Data</button>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script>
+        let cachedPassword = '';
+
+        // Toast Helpers
+        const Toast = {
+            show(message, type = 'info') {
+                const container = document.getElementById('toastContainer');
+                const toast = document.createElement('div');
+                toast.className = `toast toast-${type}`;
+                
+                let icon = 'ℹ️';
+                if (type === 'success') icon = '✓';
+                if (type === 'error') icon = '✕';
+                if (type === 'warning') icon = '⚠️';
+
+                toast.innerHTML = `
+                    <span class="toast-icon">${icon}</span>
+                    <span class="toast-message">${message}</span>
+                    <button class="toast-close" onclick="this.parentElement.remove()">✕</button>
+                `;
+                container.appendChild(toast);
+                setTimeout(() => {
+                    toast.classList.add('toast-dismiss');
+                    setTimeout(() => toast.remove(), 300);
+                }, 3000);
+            },
+            success(m) { this.show(m, 'success'); },
+            error(m) { this.show(m, 'error'); }
+        };
+
+        // Theme management
+        const Theme = {
+            currentTheme: 'light',
+            init() {
+                // Default to dark theme
+                const activeTheme = 'dark';
+                this.apply(activeTheme);
+
+                document.getElementById('themeToggle').addEventListener('click', () => {
+                    const nextTheme = this.currentTheme === 'light' ? 'dark' : 'light';
+                    this.apply(nextTheme);
+                });
+            },
+            apply(theme) {
+                document.documentElement.setAttribute('data-theme', theme);
+                document.getElementById('themeToggle').innerHTML = theme === 'dark' ? '☀️' : '🌙';
+                this.currentTheme = theme;
+            }
+        };
+
+        Theme.init();
+
+        // Unlock dashboard
+        async function unlockDashboard() {
+            const password = document.getElementById('adminPassword').value;
+            const errorEl = document.getElementById('loginError');
+
+            if (!password) {
+                errorEl.textContent = 'Please enter password';
+                errorEl.classList.remove('hidden');
+                return;
+            }
+
+            try {
+                // Fetch metrics with password to authenticate
+                const response = await fetch('/api/analytics', {
+                    headers: {
+                        'Authorization': 'Bearer ' + password
+                    }
+                });
+
+                if (response.ok) {
+                    cachedPassword = password;
+                    errorEl.classList.add('hidden');
+                    document.getElementById('lockScreen').classList.add('hidden');
+                    document.getElementById('mainDashboard').classList.remove('hidden');
+                    
+                    const data = await response.json();
+                    renderData(data);
+                    Toast.success('Unlocked analytics panel.');
+                } else {
+                    errorEl.textContent = 'Unauthorized: Incorrect master password';
+                    errorEl.classList.remove('hidden');
+                }
+            } catch (err) {
+                errorEl.textContent = 'Network or server error';
+                errorEl.classList.remove('hidden');
+                console.error(err);
+            }
+        }
+
+        // Lock Dashboard
+        function lockDashboard() {
+            cachedPassword = '';
+            document.getElementById('adminPassword').value = '';
+            document.getElementById('lockScreen').classList.remove('hidden');
+            document.getElementById('mainDashboard').classList.add('hidden');
+        }
+
+        // Fetch metrics updates
+        async function fetchAnalytics() {
+            if (!cachedPassword) return;
+            try {
+                const response = await fetch('/api/analytics', {
+                    headers: {
+                        'Authorization': 'Bearer ' + cachedPassword
+                    }
+                });
+                if (response.ok) {
+                    const data = await response.json();
+                    renderData(data);
+                    Toast.success('Stats refreshed.');
+                } else {
+                    Toast.error('Session expired or unauthorized.');
+                    lockDashboard();
+                }
+            } catch (err) {
+                Toast.error('Failed to reload analytics.');
+            }
+        }
+
+        // Clear analytics data
+        async function clearAnalytics() {
+            if (!cachedPassword) return;
+            const confirmClear = confirm('Are you sure you want to delete all analytics records? This action is permanent.');
+            if (!confirmClear) return;
+
+            try {
+                const response = await fetch('/api/analytics', {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': 'Bearer ' + cachedPassword
+                    }
+                });
+                if (response.ok) {
+                    Toast.success('Analytics data cleared.');
+                    fetchAnalytics();
+                } else {
+                    Toast.error('Clear operation unauthorized.');
+                }
+            } catch (err) {
+                Toast.error('Server error clearing analytics.');
+            }
+        }
+
+        // Render analytics data to DOM
+        function renderData(data) {
+            // Total logins
+            document.getElementById('metricTotalLogins').textContent = data.totalLogins;
+            
+            // Average duration
+            const avgSec = data.avgTime || 0;
+            if (avgSec < 60) {
+                document.getElementById('metricAvgDuration').textContent = `${avgSec}s`;
+            } else {
+                const mins = Math.floor(avgSec / 60);
+                const secs = avgSec % 60;
+                document.getElementById('metricAvgDuration').textContent = `${mins}m ${secs}s`;
+            }
+
+            // Browsers table
+            const bTableBody = document.querySelector('#browserTable tbody');
+            bTableBody.innerHTML = '';
+            const bKeys = Object.keys(data.browsers || {});
+            if (bKeys.length === 0) {
+                bTableBody.innerHTML = '<tr><td colspan="2" class="text-muted text-center">No browser sessions recorded</td></tr>';
+            } else {
+                bKeys.forEach(browser => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `<td><strong>${escapeHtml(browser)}</strong></td><td>${data.browsers[browser]}</td>`;
+                    bTableBody.appendChild(tr);
+                });
+            }
+
+            // OS table
+            const osTableBody = document.querySelector('#osTable tbody');
+            osTableBody.innerHTML = '';
+            const osKeys = Object.keys(data.osTypes || {});
+            if (osKeys.length === 0) {
+                osTableBody.innerHTML = '<tr><td colspan="2" class="text-muted text-center">No OS sessions recorded</td></tr>';
+            } else {
+                osKeys.forEach(os => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `<td><strong>${escapeHtml(os)}</strong></td><td>${data.osTypes[os]}</td>`;
+                    osTableBody.appendChild(tr);
+                });
+            }
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        // Enter key listeners
+        document.getElementById('adminPassword').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') unlockDashboard();
+        });
+    </script>
+</body>
+</html>
